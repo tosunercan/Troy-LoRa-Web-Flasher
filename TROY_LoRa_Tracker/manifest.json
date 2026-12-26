@@ -1,6 +1,6 @@
 {
-  "name": "ESP32 DevKit V1 Firmware",
-  "version": "1.0.0",
+  "name": "TROY LoRa Tracker ESP32 DevKit V1 Firmware",
+  "version": "1.0.3",
   "new_install_prompt_erase": true,
   "builds": [
     {
