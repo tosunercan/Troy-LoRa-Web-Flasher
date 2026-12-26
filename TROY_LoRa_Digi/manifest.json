@@ -1,6 +1,6 @@
 {
   "name": "TROY LoRa Digi ESP32 DevKit V1 Firmware",
-  "version": "1.0.0",
+  "version": "2.1",
   "new_install_prompt_erase": true,
   "builds": [
     {
