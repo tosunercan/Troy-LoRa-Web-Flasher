@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TROY LoRa APRS Web Flasher | TA3OER</title>
+<style>
+  :root { color-scheme: light; --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --soft:#526077; --line:#d5deea; --accent:#2457d6; --on:#fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg:#0b1120; --card:#151e31; --ink:#e6edf7; --soft:#9fb0c9; --line:#2b3853; --accent:#7aa2ff; --on:#0b1120; }
+  }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, sans-serif; }
+  .wrap { max-width:46rem; margin:0 auto; padding:2rem 1rem; }
+  header, footer { text-align:center; }
+  h1 { margin:0; line-height:1.2; }
+  h2 { font-size:1.1rem; margin:0 0 .75rem; }
+  p, footer { color:var(--soft); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:1.25rem; margin:1rem 0; }
+  .choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:.75rem; }
+  .choice { font:inherit; color:inherit; text-align:left; background:transparent; border:2px solid var(--line); border-radius:12px; padding:1rem; cursor:pointer; }
+  .choice:hover, .choice[aria-pressed="true"] { border-color:var(--accent); }
+  .choice strong { display:block; }
+  .choice span { color:var(--soft); font-size:.9rem; }
+  a { color:var(--accent); }
+  select { font:inherit; width:100%; padding:.6rem; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  esp-web-install-button { --esp-tools-button-color:var(--accent); --esp-tools-button-text-color:var(--on); }
+</style>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>TROY LoRa APRS Web Flasher</h1>
+    <p>ESP32 DevKit V1 kartınıza tarayıcıdan yazılım yükleyin</p>
+  </header>
+
+  <section class="card">
+    <h2>Adım 1: Yazılımı seçin</h2>
+    <div class="choices">
+      <button type="button" class="choice" aria-pressed="false" data-fw="TROY_LoRa_Tracker">
+        <strong>TROY LoRa Tracker</strong><span>APRS konum takip cihazı</span>
+      </button>
+      <button type="button" class="choice" aria-pressed="false" data-fw="TROY_LoRa_Digi">
+        <strong>TROY LoRa Digi</strong><span>Digipeater yazılımı</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Adım 2: Cihaz seçin</h2>
+    <div class="choices">
+      <button type="button" class="choice" aria-pressed="false" data-board="Yesil_Kart"><strong>Yeşil Kart</strong></button>
+      <button type="button" class="choice" aria-pressed="false" data-board="Mor_Kart"><strong>Mor Kart</strong></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Adım 3: Versiyon seçin</h2>
+    <select id="version" aria-label="Versiyon" disabled><option>Önce yazılım ve cihaz seçin</option></select>
+  </section>
+
+  <section class="card">
+    <h2>Adım 4: Yükleyin</h2>
+    <p id="status">Önce yukarıdaki adımları tamamlayın.</p>
+    <esp-web-install-button id="installer" hidden>
+      <span slot="unsupported">Bilgisayarda Chrome veya Edge kullanın.</span>
+      <span slot="not-allowed">Sayfayı HTTPS üzerinden açın.</span>
+    </esp-web-install-button>
+  </section>
+
+  <section class="card">
+    <h2>Bilmeniz gerekenler</h2>
+    <ul>
+      <li>Veri aktarabilen bir USB kablo kullanın.</li>
+      <li>Bağlanamazsa BOOT düğmesini basılı tutup tekrar deneyin.</li>
+      <li>Yazılım değiştirirken silme (erase) seçeneğini işaretleyin. Kayıtlı ayarlar silinir.</li>
+    </ul>
+  </section>
+
+  <footer>TA3OER · <a href="https://github.com/tosunercan/Troy-LoRa-Web-Flasher">GitHub</a></footer>
+</div>
+<script>
+  const installer = document.getElementById('installer');
+  const status = document.getElementById('status');
+  const version = document.getElementById('version');
+  const picked = {};
+  let versions = {};
+  const loaded = fetch('versions.json?t=' + Date.now())
+    .then(r => r.json()).then(data => { versions = data; })
+    .catch(() => { status.textContent = 'versions.json okunamadı.'; });
+
+  function path() { return picked.fw.dir + '/' + picked.board.dir; }
+
+  function showInstaller() {
+    installer.setAttribute('manifest', path() + '/' + version.value + '/manifest.json?t=' + Date.now());
+    installer.hidden = false;
+    status.textContent = 'Seçim: ' + picked.fw.name + ', ' + picked.board.name + ', sürüm ' + version.value;
+  }
+
+  document.querySelectorAll('.choice').forEach(btn => btn.addEventListener('click', async () => {
+    const key = btn.dataset.fw ? 'fw' : 'board';
+    btn.parentElement.querySelectorAll('.choice').forEach(b => b.setAttribute('aria-pressed', b === btn));
+    picked[key] = { dir: btn.dataset[key], name: btn.querySelector('strong').textContent };
+    if (!picked.fw || !picked.board) {
+      status.textContent = picked.fw ? 'Şimdi cihaz seçin.' : 'Şimdi yazılım seçin.';
+      return;
+    }
+    await loaded;
+    const list = versions[path()] || [];
+    version.replaceChildren(...list.map(v => new Option(v, v)));
+    version.disabled = list.length === 0;
+    if (list.length) { showInstaller(); return; }
+    version.add(new Option('Sürüm yok'));
+    installer.hidden = true;
+    status.textContent = 'Bu seçim için henüz sürüm yok.';
+  }));
+  version.addEventListener('change', showInstaller);
+</script>
+</body>
+</html>
