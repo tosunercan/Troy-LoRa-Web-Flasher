@@ -92,7 +92,7 @@
   function path() { return picked.fw.dir + '/' + picked.board.dir; }
 
   function showInstaller() {
-    installer.setAttribute('manifest', path() + '/' + version.value + '/manifest.json?t=' + Date.now());
+    installer.setAttribute('manifest', path() + '/ver_' + version.value + '/manifest.json?t=' + Date.now());
     installer.hidden = false;
     status.textContent = 'Seçim: ' + picked.fw.name + ', ' + picked.board.name + ', sürüm ' + version.value;
   }
